@@ -50,8 +50,8 @@
             >
               <option value="" disabled>Selecione o seu perfil</option>
               <option value="visitante">Visitante</option>
-              <option value="aluno">Aluno</option>
-              <option value="servidor">Servidor</option>
+              <option v-if="institutionalSignupEnabled" value="aluno">Aluno</option>
+              <option v-if="institutionalSignupEnabled" value="servidor">Servidor</option>
             </select>
           </div>
         </div>
@@ -125,7 +125,7 @@
       <div
         class="auth-content w-full max-w-lg flex flex-col items-center"
       >
-        <div class="w-full flex flex-col gap-3 mb-6">
+        <div v-if="googleClientId" class="w-full flex flex-col gap-3 mb-6">
           <button
             type="button"
             @click="loginComGoogle"
@@ -142,7 +142,7 @@
           </button>
         </div>
 
-        <div class="auth-divider w-full flex items-center gap-4 mb-6">
+        <div v-if="googleClientId" class="auth-divider w-full flex items-center gap-4 mb-6">
           <div class="h-[1px] flex-grow bg-white/30"></div>
           <span class="text-[10px] lg:text-xs text-white/60 uppercase tracking-widest font-medium">ou</span>
           <div class="h-[1px] flex-grow bg-white/30"></div>
@@ -377,6 +377,9 @@ interface GoogleAuthResponse {
   client_id: string
 }
 
+const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim()
+const institutionalSignupEnabled = import.meta.env.VITE_INSTITUTIONAL_SIGNUP !== 'false'
+
 const handleCredentialResponse = async (response: GoogleAuthResponse) => {
   if (!form.value.cpf) {
     mensagem.value = 'Por favor, digite o seu CPF antes de continuar com o Google.'
@@ -430,7 +433,7 @@ const handleCredentialResponse = async (response: GoogleAuthResponse) => {
 }
 
 onMounted(() => {
-  const clientIdReal = String(import.meta.env.VITE_GOOGLE_CLIENT_ID).trim()
+  if (!googleClientId) return
 
   const inicializarGoogleAuth = () => {
     // @ts-expect-error : google é definido no script externo
@@ -438,7 +441,7 @@ onMounted(() => {
       try {
         // @ts-expect-error : google.accounts.id.initialize é definido no script externo
         google.accounts.id.initialize({
-          client_id: clientIdReal,
+          client_id: googleClientId,
           callback: handleCredentialResponse,
           auto_select: false,
           cancel_on_tap_outside: true,

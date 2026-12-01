@@ -15,6 +15,10 @@ const client = new OAuth2Client(
 const CHAVE_MESTRA = process.env.JWT_SECRET || 'chave_mestra_carcara_2026';
 
 export const googleAuth = async (req: Request, res: Response): Promise<void> => {
+  if (process.env.NODE_ENV === "production") {
+    res.status(404).json({ erro: "Autenticação com Google indisponível neste ambiente." });
+    return;
+  }
   const { token, tipo, cpf } = req.body;
 
   try {
@@ -109,6 +113,10 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
 export const registryUser = async (req: Request, res: Response): Promise<void> => {
   try {
     const { cpf, matricula, senha, nome, sobrenome, fotoUrl, carros, tipo, email } = req.body;
+    if (process.env.NODE_ENV === "production" && tipo !== "visitante") {
+      res.status(403).json({ erro: "Perfis institucionais são cadastrados pela administração." });
+      return;
+    }
     if (
       typeof cpf !== "string" ||
       typeof nome !== "string" ||
@@ -261,7 +269,7 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
     }
 
     const user = await User.findOne({ cpf: cpfNormalizado });
-    if (!user || !user.senha) {
+    if (!user || !user.senha || user.ativo === false) {
       res.status(401).json({ erro: "CPF ou senha inválidos." });
       return;
     }

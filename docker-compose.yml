@@ -16,6 +16,7 @@ services:
     ports:
       - "3000:3000"
     environment:
+      - NODE_ENV=development
       - PORT=3000
       - MONGO_URI=mongodb://banco_dados:27017/carcara_db
       - API_VERSION=1.0.0

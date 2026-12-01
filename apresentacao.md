@@ -13,7 +13,7 @@ A demonstração roda localmente, com placas fictícias e um banco descartável.
 | Dois veículos | Duas entradas independentes. Reenviar uma decisão mantém o mesmo total | Detecções simuladas, API e MongoDB locais |
 | Celular e RTSP | Mostre o efeito de tremor e compressão e a retomada do stream após interrupção | Inferência real em clipe composto e RTSP em loopback |
 
-![Caixas do veículo e da placa e ampliação do recorte usado pelo Tesseract](assets/demo-banca/captura-dia.jpg)
+![Caixas do veículo e da placa e ampliação do recorte usado pelo Tesseract](app/src/assets/demo-banca/captura-dia.jpg)
 
 O YOLO localizou a placa fictícia e o Tesseract retornou `ABC1234`. A
 confiança mostrada na imagem é a do detector de placa. Os clipes usam a
@@ -23,18 +23,18 @@ foto de Rudolf Stricker com placas fictícias sobrepostas. [Foto original e lice
 
 O upload chegou para revisão com o recorte visível. O operador escolheu **Registrar entrada**.
 
-![Pessoa simulada segurando uma placa e resultado de zero eventos](assets/demo-banca/pedestre.png)
+![Pessoa simulada segurando uma placa e resultado de zero eventos](app/src/assets/demo-banca/pedestre.png)
 
 Na simulação com placa sem veículo, o rastreador não abriu uma passagem.
 
-![Duas trajetórias simuladas com decisões de entrada independentes](assets/demo-banca/dois-veiculos.png)
+![Duas trajetórias simuladas com decisões de entrada independentes](app/src/assets/demo-banca/dois-veiculos.png)
 
 O histórico registra duas entradas da simulação e uma confirmação manual.
 O reenvio de uma das entradas conservou os três registros.
 
 ![Histórico do painel com duas entradas automáticas de simulação e uma manual](assets/demo-banca/painel-historico.png)
 
-![Quadro com tremor e compressão simulados e recorte localizado sem leitura válida](assets/demo-banca/celular-simulado.jpg)
+![Quadro com tremor e compressão simulados e recorte localizado sem leitura válida](app/src/assets/demo-banca/celular-simulado.jpg)
 
 Na captura com tremor e compressão simulados, o YOLO localizou a placa e o
 Tesseract ficou sem leitura válida. A câmera de celular do campus segue pendente.

@@ -50,7 +50,7 @@
           <p class="auth-subtitle text-sm font-light text-carcara-marrom">Acesse sua conta para continuar</p>
         </div>
 
-        <div class="w-full flex flex-col gap-3 mb-6">
+        <div v-if="googleClientId" class="w-full flex flex-col gap-3 mb-6">
           <button
             type="button"
             @click="loginComGoogle"
@@ -343,6 +343,8 @@ interface GoogleAuthResponse {
   credential: string
 }
 
+const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim()
+
 const handleGoogleLoginResponse = async (response: GoogleAuthResponse) => {
   carregando.value = true
   mensagem.value = ''
@@ -393,7 +395,7 @@ const handleGoogleLoginResponse = async (response: GoogleAuthResponse) => {
 }
 
 onMounted(() => {
-  const clientIdReal = String(import.meta.env.VITE_GOOGLE_CLIENT_ID).trim()
+  if (!googleClientId) return
 
   const inicializarGoogleAuth = () => {
     // @ts-expect-error : O objeto 'google' não está definido no escopo global
@@ -401,7 +403,7 @@ onMounted(() => {
       try {
         // @ts-expect-error : O método 'initialize' não está definido no objeto 'id' do 'google.accounts'
         google.accounts.id.initialize({
-          client_id: clientIdReal,
+          client_id: googleClientId,
           callback: handleGoogleLoginResponse,
           auto_select: false,
           cancel_on_tap_outside: true,

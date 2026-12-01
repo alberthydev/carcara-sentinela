@@ -97,7 +97,7 @@ A camada é persistida em `Configuracao.camada` e pode ser alterada pelo endpoin
 
 ## Operação local
 
-Use `docker compose -f docker-compose.dev.yml up` para desenvolvimento e `docker compose up --build` para produção local. A API expõe `/health` (processo) e `/health/ready` (processo + MongoDB); o vision-worker expõe `/health`.
+Use `docker compose -f docker-compose.dev.yml up` para desenvolvimento e `docker compose up --build` para demonstração local. Para homologação e implantação em um host Linux com HTTPS, siga o [guia de produção](docs/producao.md). A API expõe `/health` para o processo e `/health/ready` para processo e MongoDB. O vision-worker expõe `/health`.
 
 Na **Layer 1**, o painel de segurança mantém o SSE e o robô de placas pode ser iniciado ou pausado pelas ferramentas Dev. Na **Layer 2**, o painel Dev aceita vídeo ou `result.json` para revisão pela portaria. A captura contínua RTSP fica desativada por padrão e pode ser configurada por câmera no worker.
 
@@ -108,6 +108,22 @@ O projeto combina testes de contrato HTTP/caixa-preta, testes unitários do visi
 O perfil experimental da Layer 2 usa YOLO para localizar veículos e placas, seleciona recortes para o Tesseract e envia o resultado para revisão. O perfil padrão usa contornos OpenCV e Tesseract. Consulte os comandos, os pesos, o formato de evidência e o benchmark no [README do worker](vision-worker/README.md).
 
 A [apresentação](apresentacao.md) mostra o painel da portaria com dados fictícios. O [roteiro de bancada](docs/plano-banca/06-repasse.md) reproduz a demonstração local, e o [plano da banca](docs/plano-banca/ORQUESTRADOR.md) registra o estado das etapas.
+
+### Demonstração interativa para apresentação
+
+No painel do sistema, entre com um perfil **Dev** e abra **Ferramentas Dev → Abrir demo da portaria**. Use **Voltar ao painel** para retornar à sessão.
+
+A demo estática abre diretamente no painel da portaria e usa dados fictícios em memória. Para apresentar os fluxos em sequência, simule uma **Placa reconhecida**, use **Reenviar último evento**, abra a **Leitura inconclusiva** e confirme a saída. Depois mostre o descarte de **Placa sem veículo** e a entrada de uma **Visita agendada**. Use **Reiniciar demo** para limpar o histórico.
+
+Para abrir a versão compilada localmente:
+
+```sh
+npm ci --prefix app
+npm run build:demo --prefix app
+npm run preview:demo --prefix app
+```
+
+Acrescente `/demo.html` à URL local exibida no terminal. Na Vercel, importe o repositório com o diretório raiz do projeto na raiz do repositório (`.`). O [vercel.json](vercel.json) configura a compilação e entrega a demo no endereço principal. A demonstração roda inteiramente no navegador, com imagens de bancada e sem credenciais, API, banco ou câmeras.
 
 ## Fluxo de Acesso Veicular
 

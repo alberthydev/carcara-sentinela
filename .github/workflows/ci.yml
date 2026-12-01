@@ -6,6 +6,10 @@ on:
       - 'api/**'
       - 'app/**'
       - 'vision-worker/**'
+      - 'deploy/**'
+      - 'docker-compose.production.yml'
+      - '.env.production.example'
+      - 'vercel.json'
       - '.github/workflows/**'
   push:
     branches:
@@ -14,6 +18,10 @@ on:
       - 'api/**'
       - 'app/**'
       - 'vision-worker/**'
+      - 'deploy/**'
+      - 'docker-compose.production.yml'
+      - '.env.production.example'
+      - 'vercel.json'
       - '.github/workflows/**'
 
 permissions:
@@ -26,6 +34,7 @@ jobs:
       api: ${{ steps.filter.outputs.api }}
       app: ${{ steps.filter.outputs.app }}
       worker: ${{ steps.filter.outputs.worker }}
+      production: ${{ steps.filter.outputs.production }}
     steps:
       - uses: actions/checkout@v4
       - name: Detect changed paths
@@ -38,9 +47,18 @@ jobs:
               - '.github/workflows/**'
             app:
               - 'app/**'
+              - 'vercel.json'
               - '.github/workflows/**'
             worker:
               - 'vision-worker/**'
+              - '.github/workflows/**'
+            production:
+              - 'api/**'
+              - 'app/**'
+              - 'vision-worker/**'
+              - 'deploy/**'
+              - 'docker-compose.production.yml'
+              - '.env.production.example'
               - '.github/workflows/**'
 
   api:
@@ -95,6 +113,8 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Build presentation
+        run: npm run build:demo
 
   vision-worker:
     runs-on: ubuntu-latest
@@ -117,3 +137,70 @@ jobs:
         run: pytest -q
       - name: Build Docker image
         run: docker build --tag carcara-sentinela-vision-worker:ci .
+
+  production:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.production == 'true'
+    env:
+      COMPOSE_FILE: docker-compose.production.yml
+      APP_URL: https://localhost:8443
+      HTTPS_PORT: "8443"
+      RELEASE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare disposable configuration
+        run: |
+          TLS_DIR="$(mktemp -d)"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+            -keyout "$TLS_DIR/privkey.pem" -out "$TLS_DIR/fullchain.pem"
+          echo "TLS_DIR=$TLS_DIR" >> "$GITHUB_ENV"
+          for var in MONGO_ADMIN_PASSWORD MONGO_APP_PASSWORD JWT_SECRET; do
+            value="$(openssl rand -hex 32)"
+            echo "::add-mask::$value"
+            echo "$var=$value" >> "$GITHUB_ENV"
+          done
+      - name: Build and start release
+        run: |
+          docker compose config -q
+          docker compose up --build --wait --wait-timeout 180
+      - name: Check HTTPS, database readiness and vision authorization
+        run: |
+          curl --fail --insecure --silent --show-error "$APP_URL/" >/dev/null
+          curl --fail --insecure --silent --show-error "$APP_URL/api/health/ready" |
+            jq -e '.status == "ready" and .mongodb == "connected"'
+          status() { curl --insecure --silent --show-error --output /dev/null --write-out '%{http_code}' "$@"; }
+          test "$(status "$APP_URL/vision/health")" = 401
+          test "$(status -X POST "$APP_URL/api/users/visao/passagem")" = 404
+          test "$(status -X POST "$APP_URL/api/users/auth/google")" = 404
+          token() {
+            docker compose exec -T api node - "$1" <<'NODE'
+          const jwt = require('jsonwebtoken');
+          const mongoose = require('mongoose');
+          const User = require('./dist/models/User').default;
+          async function main() {
+            await mongoose.connect(process.env.MONGO_URI);
+            try {
+              const tipo = process.argv[2];
+              const { id } = await User.create({ cpf: 'smoke-' + tipo, tipo, nome: 'Teste', sobrenome: 'CI', fotoUrl: 'fixture.jpg' });
+              console.log(jwt.sign({ id, tipo }, process.env.JWT_SECRET, { expiresIn: '2m' }));
+            } finally {
+              await mongoose.disconnect();
+            }
+          }
+          main().catch(error => { console.error(error); process.exitCode = 1; });
+          NODE
+          }
+          visitor="$(token visitante)"
+          operator="$(token seguranca)"
+          dev="$(token dev)"
+          test "$(status -H "Authorization: Bearer $visitor" "$APP_URL/vision/health")" = 403
+          test "$(status -H "Authorization: Bearer $operator" "$APP_URL/vision/health")" = 200
+          test "$(status -H "Authorization: Bearer $operator" -X POST "$APP_URL/vision/process")" = 403
+          test "$(status -H "Authorization: Bearer $dev" -X POST "$APP_URL/vision/process")" = 415
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose logs --tail=80
+      - name: Stop test services
+        if: always()
+        run: docker compose down --volumes

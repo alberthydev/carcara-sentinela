@@ -1,0 +1,115 @@
+name: carcara-producao
+
+services:
+  banco_dados:
+    image: ${MONGO_IMAGE:-mongo:8.0}
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: carcara_admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ADMIN_PASSWORD:?Defina MONGO_ADMIN_PASSWORD}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?Defina MONGO_APP_PASSWORD}
+    volumes:
+      - mongo_data:/data/db
+      - ./deploy/mongo-init.js:/docker-entrypoint-initdb.d/carcara.js:ro
+    networks: [dados]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --host banco_dados carcara_db --eval 'quit(db.auth(\"carcara_app\", process.env.MONGO_APP_PASSWORD).ok === 1 ? 0 : 1)'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  api:
+    image: carcara-sentinela-api:${RELEASE:?Defina RELEASE}
+    build: ./api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_BUILD: ${RELEASE:?Defina RELEASE}
+      APP_URL: ${APP_URL:?Defina APP_URL}
+      CORS_ORIGIN: ${APP_URL:?Defina APP_URL}
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET}
+      MONGO_URI: mongodb://carcara_app:${MONGO_APP_PASSWORD:?Defina MONGO_APP_PASSWORD}@banco_dados:27017/carcara_db
+      VISION_INGEST_TOKEN: ${VISION_INGEST_TOKEN:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    networks: [dados, aplicacao]
+    depends_on:
+      banco_dados:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  vision_worker:
+    image: carcara-sentinela-vision-worker:${RELEASE:?Defina RELEASE}
+    build: ./vision-worker
+    restart: unless-stopped
+    environment:
+      CORS_ORIGIN: ${APP_URL:?Defina APP_URL}
+      VISION_DETECTOR: ${VISION_DETECTOR:-opencv}
+      VISION_RTSP_ENABLED: ${VISION_RTSP_ENABLED:-false}
+      VISION_CAMERAS_FILE: ${VISION_CAMERAS_FILE:-}
+      VISION_API_URL: http://api:3000
+      VISION_INGEST_TOKEN: ${VISION_INGEST_TOKEN:-}
+      VISION_VEHICLE_MODEL: ${VISION_VEHICLE_MODEL:-}
+      VISION_PLATE_MODEL: ${VISION_PLATE_MODEL:-}
+    volumes:
+      - type: bind
+        source: ${VISION_FILES_DIR:-./deploy}
+        target: /vision-files
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [aplicacao]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  app:
+    image: carcara-sentinela-app:${RELEASE:?Defina RELEASE}
+    build:
+      context: ./app
+      args:
+        VITE_VISION_WORKER_URL: /vision
+        VITE_RTSP_ENABLED: ${VISION_RTSP_ENABLED:-false}
+        VITE_APP_VERSION: ${RELEASE:?Defina RELEASE}
+        VITE_LPR_SIMULATION: "false"
+        VITE_INSTITUTIONAL_SIGNUP: "false"
+    restart: unless-stopped
+    ports:
+      - "${HTTPS_BIND_IP:-127.0.0.1}:${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/nginx.production.conf:/etc/nginx/conf.d/default.conf:ro
+      - type: bind
+        source: ${TLS_DIR:?Defina TLS_DIR}
+        target: /etc/nginx/tls
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [aplicacao]
+    depends_on:
+      api:
+        condition: service_healthy
+      vision_worker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-check-certificate", "-qO", "/dev/null", "https://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+networks:
+  dados:
+    internal: true
+  aplicacao:
+
+volumes:
+  mongo_data:

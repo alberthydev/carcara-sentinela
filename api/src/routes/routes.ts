@@ -36,6 +36,10 @@ router.post("/senha/recuperar", authLimiter, solicitarRecuperacaoSenha);
 router.post("/senha/redefinir", authLimiter, redefinirSenha);
 
 router.get("/validar-ifc/:cpf/:matricula", async (req: Request, res: Response) => {
+  if (process.env.NODE_ENV === "production") {
+    res.sendStatus(404);
+    return;
+  }
   try {
     const { cpf, matricula } = req.params;
     const estudante = await Estudante.findOne({ cpf: cpf.trim(), matricula: matricula.trim() });
@@ -49,11 +53,23 @@ router.get("/validar-ifc/:cpf/:matricula", async (req: Request, res: Response) =
 router.post("/visao/passagem", autenticarWorkerVisao, requerCamadaVisao, receberPassagemVisao);
 router.use(verificarToken);
 
+const acessoPortaria = requerPapel("admin", "seguranca", "dev");
+const acessoLprProducao: typeof acessoPortaria = (req, res, next) => {
+  if (process.env.NODE_ENV === "production") {
+    acessoPortaria(req, res, next);
+    return;
+  }
+  next();
+};
+const confirmarAutorizacao = (_req: Request, res: Response) => res.sendStatus(204);
+router.get("/visao/autorizacao/portaria", acessoPortaria, confirmarAutorizacao);
+router.get("/visao/autorizacao/dev", requerUsuarioDev, confirmarAutorizacao);
+
 // --- LPR e Câmera ---
-router.post("/visao/evento", requerCamadaVisao, receberResultadoVisao);
-router.get("/stream", requerCamadaLpr, lprStream);
-router.post("/evento", requerCamadaLpr, simularLeituraLPR);
-router.get("/placas-simulacao", requerCamadaLpr, getPlacasParaSimulacao);
+router.post("/visao/evento", acessoLprProducao, requerCamadaVisao, receberResultadoVisao);
+router.get("/stream", acessoLprProducao, requerCamadaLpr, lprStream);
+router.post("/evento", acessoLprProducao, requerCamadaLpr, simularLeituraLPR);
+router.get("/placas-simulacao", acessoLprProducao, requerCamadaLpr, getPlacasParaSimulacao);
 
 // --- Perfil ---
 router.put("/:id/perfil", requerProprioUsuario, atualizarPerfilProprio);

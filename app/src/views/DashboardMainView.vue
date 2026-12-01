@@ -394,9 +394,15 @@
         <p class="mt-1 text-xs text-gray-500">
           {{ camadaInstituicao === 2
             ? 'Layer 2 usa o resultado do worker, sem abrir o stream LPR.'
-            : 'Layer 1 usa o robô para gerar leituras LPR.' }}
+            : 'Layer 1 recebe leituras LPR.' }}
         </p>
-        <div v-if="camadaInstituicao === 1" class="mt-4 border-t border-[#FDEEE8] pt-4">
+        <RouterLink
+          :to="{ name: 'demoPortaria' }"
+          class="mt-3 block rounded-lg border border-[#E3C0A5] bg-[#FFF7EF] px-3 py-2 text-center text-xs font-bold text-[#7F3712] hover:bg-[#FDEEE0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A84017]"
+        >
+          Abrir demo da portaria
+        </RouterLink>
+        <div v-if="camadaInstituicao === 1 && lprSimulationEnabled" class="mt-4 border-t border-[#FDEEE8] pt-4">
           <label class="block text-xs font-bold text-[#1E0D01]">Robô de placas - Layer 1</label>
           <button
             type="button"
@@ -502,6 +508,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { fetchApi } from '../utils/api'
+import { fetchVision, lprSimulationEnabled } from '@/utils/vision'
 import { clearAuth, getAuthUser, updateAuthUser } from '@/utils/authStorage'
 import { notify } from '@/utils/feedback'
 
@@ -534,7 +541,6 @@ interface HistoricoVisao {
   hora: string
 }
 const historicoVisao = ref<HistoricoVisao[]>([])
-const visionWorkerUrl = import.meta.env.VITE_VISION_WORKER_URL || 'http://localhost:8000'
 const rtspEnabled = import.meta.env.VITE_RTSP_ENABLED === 'true'
 const rtspCameraId = ref('')
 const appVersion = import.meta.env.VITE_APP_VERSION || 'desenvolvimento'
@@ -755,7 +761,7 @@ const processarDemonstracao = async (event: Event) => {
       return
     }
 
-    const respostaWorker = await fetch(`${visionWorkerUrl}/process`, {
+    const respostaWorker = await fetchVision('/process', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/octet-stream',
@@ -782,7 +788,7 @@ const conectarRtsp = async () => {
   processandoVisao.value = true
   mensagemDev.value = 'Consultando a câmera RTSP...'
   try {
-    const resposta = await fetch(`${visionWorkerUrl}/rtsp/connect`, {
+    const resposta = await fetchVision('/rtsp/connect', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ camera_id: rtspCameraId.value }),

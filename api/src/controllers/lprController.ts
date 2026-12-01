@@ -11,7 +11,9 @@ export const lprStream = (req: Request, res: Response) => {
   res.setHeader("Connection", "keep-alive");
   res.flushHeaders();
   clients.push(res);
+  const heartbeat = setInterval(() => res.write(": keep-alive\n\n"), 30_000).unref();
   req.on("close", () => {
+    clearInterval(heartbeat);
     clients = clients.filter((client) => client !== res);
   });
 };

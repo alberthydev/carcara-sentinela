@@ -41,7 +41,7 @@ async function main() {
     });
     const app = createApp();
     app.use(express.static(dist));
-    app.get(["/login", "/dashboard"], (_req, res) => res.sendFile(index));
+    app.get(["/login", "/dashboard", "/dashboard/demo-portaria"], (_req, res) => res.sendFile(index));
     const server = app.listen(3300, "127.0.0.1", () => {
       console.log("Demonstração em http://127.0.0.1:3300 com banco descartável " + dbName);
     });

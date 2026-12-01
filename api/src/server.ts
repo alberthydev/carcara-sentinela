@@ -13,6 +13,7 @@ const apiBuild = process.env.API_BUILD || process.env.NODE_ENV || "development";
 
 export const createApp = () => {
   const app = express();
+  if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 
   const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost")
     .split(",")
@@ -57,6 +58,16 @@ export const createApp = () => {
 };
 
 export const startServer = async () => {
+  const production = process.env.NODE_ENV === "production";
+  if (production) {
+    const { JWT_SECRET, APP_URL, MONGO_URI, CORS_ORIGIN, VISION_INGEST_TOKEN } = process.env;
+    const appOrigin = APP_URL && URL.canParse(APP_URL) ? new URL(APP_URL) : undefined;
+    if (!JWT_SECRET || JWT_SECRET.trim().length < 32 || !MONGO_URI ||
+        appOrigin?.protocol !== "https:" || appOrigin.origin !== APP_URL || CORS_ORIGIN !== APP_URL ||
+        (VISION_INGEST_TOKEN && (VISION_INGEST_TOKEN.length < 32 || VISION_INGEST_TOKEN === JWT_SECRET))) {
+      throw new Error("Revise JWT_SECRET, MONGO_URI, APP_URL, CORS_ORIGIN e VISION_INGEST_TOKEN para produção.");
+    }
+  }
   const PORT = process.env.PORT || 3000;
   const MONGO_URI =
     process.env.MONGO_URI || "mongodb://banco_dados:27017/carcara_db";
@@ -64,8 +75,9 @@ export const startServer = async () => {
   try {
     await mongoose.connect(MONGO_URI);
     console.log("MongoDB Conectado");
-    await seedDatabase();
+    if (!production) await seedDatabase();
   } catch (err) {
+    if (production) throw new Error("Não foi possível conectar o MongoDB.");
     console.error("Erro ao conectar no MongoDB:", err);
   }
 
@@ -76,5 +88,8 @@ export const startServer = async () => {
 };
 
 if (require.main === module) {
-  void startServer();
+  void startServer().catch((error: Error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
 }

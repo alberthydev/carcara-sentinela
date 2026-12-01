@@ -162,6 +162,7 @@ import {
   Clock3, Radio, ScanLine, TriangleAlert, WifiOff,
 } from 'lucide-vue-next'
 import { fetchApi } from '../utils/api'
+import { fetchVision, lprSimulationEnabled } from '@/utils/vision'
 import { getAuthToken } from '@/utils/authStorage'
 import { notify } from '@/utils/feedback'
 
@@ -369,7 +370,7 @@ watch(camada, (novaCamada, camadaAnterior) => {
 const verificarWorker = async () => {
   if (camada.value !== 2) return
   try {
-    const resposta = await fetch(`${import.meta.env.VITE_VISION_WORKER_URL || 'http://localhost:8000'}/health`)
+    const resposta = await fetchVision('/health')
     workerOnline.value = resposta.ok
   } catch {
     workerOnline.value = false
@@ -632,7 +633,7 @@ let simuladorInterval: any = null
 const simuladorAtivo = ref(false)
 
 const iniciarSimuladorRobo = () => {
-  if (simuladorInterval || camada.value !== 1) return
+  if (!lprSimulationEnabled || simuladorInterval || camada.value !== 1) return
 
   simuladorInterval = setInterval(() => {
     if (filaLPR.value.length < 2 && !eventoLPR.value) {
@@ -687,7 +688,7 @@ const alternarSimuladorRobo = () => {
 onMounted(() => {
   fetchHistoricoSeguranca()
   if (camada.value === 1) {
-    carregarPlacasReais()
+    if (lprSimulationEnabled) carregarPlacasReais()
     conectarSSE()
     iniciarSimuladorRobo()
   } else {

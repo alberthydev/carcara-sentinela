@@ -4,8 +4,14 @@ import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import tailwindcss from '@tailwindcss/vite'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [vue(), vueDevTools(), tailwindcss()],
+  build: mode === 'demo' ? {
+    outDir: 'dist-demo',
+    rolldownOptions: {
+      input: fileURLToPath(new URL('./demo.html', import.meta.url)),
+    },
+  } : undefined,
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -26,4 +32,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))
