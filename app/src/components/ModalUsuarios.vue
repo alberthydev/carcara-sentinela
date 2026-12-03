@@ -93,7 +93,8 @@
             <input v-model="form.senha" type="password" placeholder="••••••••" class="w-full bg-[#F9F9F9] border border-gray-200 rounded-lg py-3 px-4 text-sm outline-none focus:border-[#F79347]" :required="modo === 'cadastro'" />
           </div>
 
-          <div class="flex items-center justify-center gap-4 mt-4 pt-4 border-t border-gray-100">
+          <div class="flex flex-wrap items-center justify-center gap-4 mt-4 pt-4 border-t border-gray-100">
+            <button v-if="modoApresentacao && modo === 'edicao'" type="button" :disabled="carregando" class="rounded-full px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50" @click="removerUsuario">Remover usuário</button>
             <button type="button" @click="voltarParaLista" class="w-[140px] h-[44px] border border-[#F79347] text-[#F79347] font-semibold rounded-full text-sm hover:bg-[#FDEEE8] transition-colors cursor-pointer">Voltar</button>
             <button type="submit" class="w-[140px] h-[44px] bg-gradient-to-r from-[#FD7917] to-[#F79347] text-white font-semibold rounded-full text-sm shadow-md hover:opacity-95 transition-all cursor-pointer">Salvar</button>
           </div>
@@ -108,6 +109,7 @@
 import { ref, watch } from 'vue'
 import { fetchApi } from '../utils/api'
 import { notify } from '../utils/feedback'
+import { modoApresentacao } from '@/demo/apresentacao'
 
 const props = defineProps<{ isOpen: boolean }>()
 const emit = defineEmits(['close'])
@@ -178,11 +180,12 @@ const alternarStatus = async (user: Usuario) => {
   user.ativo = novoStatus; 
   
   try {
-    await fetchApi(`/api/users/admin/usuarios/${user._id}`, {
+    const resposta = await fetchApi(`/api/users/admin/usuarios/${user._id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ativo: novoStatus })
     })
+    if (!resposta.ok) throw new Error('Falha ao alterar status')
   } catch (error) {
     notify('Não foi possível alterar o status do usuário.', 'error')
     user.ativo = !novoStatus; 
@@ -192,8 +195,9 @@ const alternarStatus = async (user: Usuario) => {
 const salvarUsuario = async () => {
   carregando.value = true;
   try {
+    let resposta: Response | undefined
     if (modo.value === 'cadastro') {
-      await fetchApi('/api/users/cadastro', {
+      resposta = await fetchApi('/api/users/cadastro', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -203,11 +207,11 @@ const salvarUsuario = async () => {
           sobrenome: form.value.sobrenome,
           tipo: form.value.tipo,
           senha: form.value.senha,
-          fotoUrl: `https://ui-avatars.com/api/?name=${form.value.nome}`
+          fotoUrl: modoApresentacao ? '' : `https://ui-avatars.com/api/?name=${form.value.nome}`
         })
       })
     } else if (modo.value === 'edicao') {
-      await fetchApi(`/api/users/admin/usuarios/${form.value._id}`, {
+      resposta = await fetchApi(`/api/users/admin/usuarios/${form.value._id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -216,6 +220,11 @@ const salvarUsuario = async () => {
         })
       })
     }
+    if (resposta && !resposta.ok) {
+      const erro = await resposta.json().catch(() => ({}))
+      notify(erro.erro || 'Não foi possível salvar o usuário.', 'error')
+      return
+    }
     
     await buscarUsuarios()
     voltarParaLista()
@@ -223,6 +232,21 @@ const salvarUsuario = async () => {
     notify('Não foi possível salvar o usuário.', 'error')
   } finally {
     carregando.value = false;
+  }
+}
+
+const removerUsuario = async () => {
+  if (!confirm('Remover este usuário da demonstração?')) return
+  carregando.value = true
+  try {
+    const resposta = await fetchApi(`/api/users/admin/usuarios/${form.value._id}`, { method: 'DELETE' })
+    if (!resposta.ok) throw new Error('Falha na remoção')
+    await buscarUsuarios()
+    voltarParaLista()
+  } catch {
+    notify('Não foi possível remover o usuário.', 'error')
+  } finally {
+    carregando.value = false
   }
 }
 

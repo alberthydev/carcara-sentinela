@@ -2,7 +2,7 @@
   <div class="portaria w-full min-w-0 shrink-0 lg:w-[71%]">
     <header class="portaria-cabecalho">
       <div>
-        <h2>Portaria</h2>
+        <h2 class="text-[22px] font-semibold text-[#1E0D01]">Portaria</h2>
         <p>Controle de acesso de veículos</p>
       </div>
       <span class="portaria-status" :class="leituraDisponivel ? 'is-success' : 'is-warning'" role="status">
@@ -12,9 +12,18 @@
       </span>
     </header>
 
-    <section class="portaria-card atendimento" aria-labelledby="atendimento-titulo">
-      <div class="portaria-card-topo">
-        <h3 id="atendimento-titulo">Atendimento atual</h3>
+    <div v-if="modoApresentacao" class="flex flex-wrap items-center gap-2" aria-label="Leituras simuladas">
+      <span class="mr-1 text-sm font-semibold">Simular passagem</span>
+      <button type="button" class="portaria-botao" :disabled="registrandoAcesso" @click="simularPassagem('conhecido')">Placa cadastrada</button>
+      <button type="button" class="portaria-botao" :disabled="registrandoAcesso" @click="simularPassagem('desconhecido')">Placa desconhecida</button>
+    </div>
+
+    <section class="painel-cartao overflow-hidden bg-white" aria-labelledby="atendimento-titulo">
+      <div class="portaria-card-topo bg-carcara-laranja">
+        <h3 id="atendimento-titulo" class="painel-cartao-titulo flex items-center gap-2">
+          <ScanLine :size="20" class="shrink-0" aria-hidden="true" />
+          Atendimento atual
+        </h3>
         <span v-if="filaLPR.length" class="portaria-status is-neutral">
           {{ filaLPR.length }} na fila
         </span>
@@ -64,7 +73,7 @@
           <div v-else-if="eventoLPR?.status === 'desconhecido'" class="portaria-acoes">
             <button class="portaria-botao is-primary" type="button" :disabled="registrandoAcesso"
               @click="acaoCadastrarLiberar">
-              Cadastrar e liberar
+              {{ modoApresentacao ? 'Atribuir e liberar' : 'Cadastrar e liberar' }}
             </button>
             <button class="portaria-botao" type="button" :disabled="registrandoAcesso"
               @click="acaoLiberarSemCadastro()">
@@ -96,9 +105,12 @@
       </div>
     </section>
 
-    <section class="portaria-card portaria-historico" aria-labelledby="historico-titulo" :aria-busy="carregandoHistorico">
+    <section class="painel-cartao overflow-hidden bg-white" aria-labelledby="historico-titulo" :aria-busy="carregandoHistorico">
       <div class="portaria-card-topo">
-        <h3 id="historico-titulo">{{ historicoAberto ? 'Histórico de acessos' : 'Últimos acessos' }}</h3>
+        <h3 id="historico-titulo" class="painel-cartao-titulo flex items-center gap-2">
+          <History :size="20" class="shrink-0 text-carcara-laranja" aria-hidden="true" />
+          {{ historicoAberto ? 'Histórico de acessos' : 'Últimos acessos' }}
+        </h3>
         <button class="portaria-link" type="button" :aria-expanded="historicoAberto"
           aria-controls="filtros-historico" @click="alternarHistorico">
           {{ historicoAberto ? 'Fechar histórico' : 'Ver histórico' }}
@@ -127,23 +139,32 @@
       <p v-else-if="!acessosVisiveis.length" class="historico-vazio">
         {{ historicoAberto && (buscaPlaca || filtroSentido) ? 'Nenhum acesso para esses filtros.' : 'Nenhum acesso registrado.' }}
       </p>
-      <table v-else class="historico-tabela">
-        <thead>
-          <tr><th scope="col">Placa</th><th scope="col">Horário</th><th scope="col">Sentido</th><th scope="col">Registro</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in acessosVisiveis" :key="item.id">
-            <td class="historico-placa">{{ formatarPlaca(item.placa) }}</td>
-            <td class="historico-hora"><span v-if="item.data">{{ item.data.slice(0, 5) }} · </span>{{ item.hora.slice(0, 5) }}</td>
-            <td><span class="historico-sentido">
-              <ArrowDownLeft v-if="item.direcao === 'entrada'" :size="16" aria-hidden="true" />
-              <ArrowUpRight v-else :size="16" aria-hidden="true" />
-              {{ item.direcao === 'entrada' ? 'Entrada' : 'Saída' }}
-            </span></td>
-            <td class="historico-modo">{{ item.modo }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-else class="overflow-x-auto">
+        <table class="historico-tabela">
+          <thead>
+            <tr>
+              <th scope="col">Placa</th>
+              <th v-if="modoApresentacao" scope="col">Motorista</th>
+              <th scope="col">Horário</th>
+              <th scope="col">Sentido</th>
+              <th scope="col">Registro</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in acessosVisiveis" :key="item.id">
+              <td class="historico-placa">{{ formatarPlaca(item.placa) }}</td>
+              <td v-if="modoApresentacao">{{ item.motorista || 'Desconhecido' }}</td>
+              <td class="historico-hora"><span v-if="item.data">{{ item.data.slice(0, 5) }} · </span>{{ item.hora.slice(0, 5) }}</td>
+              <td><span class="historico-sentido">
+                <ArrowDownLeft v-if="item.direcao === 'entrada'" :size="16" aria-hidden="true" />
+                <ArrowUpRight v-else :size="16" aria-hidden="true" />
+                {{ item.direcao === 'entrada' ? 'Entrada' : 'Saída' }}
+              </span></td>
+              <td class="historico-modo">{{ item.modo }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <nav v-if="historicoAberto && (paginaHistorico > 1 || proximaPagina)" class="historico-paginacao"
         aria-label="Páginas do histórico">
         <button class="portaria-link" type="button" :disabled="paginaHistorico === 1 || carregandoHistorico"
@@ -159,12 +180,14 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import {
   ArrowDownLeft, ArrowUpRight, ArrowRight, ChevronDown, CircleCheck,
-  Clock3, Radio, ScanLine, TriangleAlert, WifiOff,
+  Clock3, History, Radio, ScanLine, TriangleAlert, WifiOff,
 } from 'lucide-vue-next'
 import { fetchApi } from '../utils/api'
 import { fetchVision, lprSimulationEnabled } from '@/utils/vision'
 import { getAuthToken } from '@/utils/authStorage'
 import { notify } from '@/utils/feedback'
+import { modoApresentacao } from '@/demo/apresentacao'
+import type { Leitura } from '@/demo/apiApresentacao'
 
 const emit = defineEmits(['abrir-cadastro-rapido', 'acesso-registrado', 'limpar-resultado'])
 const props = defineProps<{
@@ -192,6 +215,7 @@ interface EventoLPR {
 interface RegistroHistorico {
   _id: string
   placa: string
+  nome?: string
   data?: string
   horaEntrada: string
   horaSaida?: string | null
@@ -205,6 +229,7 @@ type Direcao = 'entrada' | 'saida'
 interface AcessoHistorico {
   id: string
   placa: string
+  motorista?: string
   data?: string
   hora: string
   direcao: Direcao
@@ -328,12 +353,12 @@ const acessosVisiveis = computed(() => {
   const registros = historicoAberto.value ? historicoPaginado.value : historico.value
   for (const item of registros) {
     acessos.push({
-      id: item._id + '-entrada', placa: item.placa, data: item.data,
+      id: item._id + '-entrada', placa: item.placa, motorista: item.nome, data: item.data,
       hora: item.horaEntrada, direcao: 'entrada', modo: modo(item.isManual),
     })
     if (item.horaSaida) {
       acessos.push({
-        id: item._id + '-saida', placa: item.placa, data: item.dataSaida || item.data,
+        id: item._id + '-saida', placa: item.placa, motorista: item.nome, data: item.dataSaida || item.data,
         hora: item.horaSaida, direcao: 'saida', modo: modo(item.saidaManual),
       })
     }
@@ -363,7 +388,7 @@ watch(camada, (novaCamada, camadaAnterior) => {
     workerOnline.value = false
     if (workerHealthTimer) window.clearInterval(workerHealthTimer)
     conectarSSE()
-    iniciarSimuladorRobo()
+    if (!modoApresentacao) iniciarSimuladorRobo()
   }
 })
 
@@ -532,8 +557,25 @@ const carregarPlacasReais = async () => {
   }
 }
 
+const receberLeitura = (data: Leitura) => {
+  filaLPR.value.push({
+    placa: data.placa,
+    status: data.status,
+    isSaida: data.isSaida,
+    registrado: data.registrado,
+    horaStr: horaLocal(new Date(data.timestamp)),
+    veiculo: { marca: data.marca ?? '', modelo: data.modelo ?? '', cor: data.cor ?? '' },
+    usuario: data.motorista,
+  })
+  processarFila()
+}
+
 const conectarSSE = () => {
   if (camada.value !== 1 || eventSource) return
+  if (import.meta.env.MODE === 'apresentacao') {
+    sseConectado.value = true
+    return
+  }
   const token = getAuthToken() || ''
 
   eventSource = new EventSource(`/api/users/stream?token=${token}`)
@@ -557,37 +599,36 @@ const conectarSSE = () => {
   }
 
   eventSource.onmessage = (event) => {
-    let data: {
-      placa: string
-      status: EventoLPR['status']
-      timestamp: string
-      isSaida?: boolean
-      registrado?: boolean
-      marca?: string
-      modelo?: string
-      cor?: string
-      motorista?: { nome: string; tipo: string }
-    }
     try {
-      data = JSON.parse(event.data)
+      receberLeitura(JSON.parse(event.data) as Leitura)
     } catch {
       notify('A câmera enviou um evento inválido.', 'error')
+    }
+  }
+}
+
+const simularPassagem = async (cenario: 'conhecido' | 'desconhecido') => {
+  registrandoAcesso.value = true
+  filaLPR.value = []
+  resetarLeitura()
+  mensagemRegistro.value = ''
+  try {
+    if (cenario === 'conhecido') await carregarPlacasReais()
+    const placa = cenario === 'conhecido' ? placasCadastradas.value[0] : gerarPlacaAleatoria()
+    if (!placa) {
+      notify('Atribua um veículo a um usuário para simular uma placa conhecida.', 'error')
       return
     }
-
-    filaLPR.value.push({
-      placa: data.placa,
-      status: data.status,
-      isSaida: data.isSaida,
-      registrado: data.registrado,
-      horaStr: horaLocal(new Date(data.timestamp)),
-      veiculo: { marca: data.marca ?? '', modelo: data.modelo ?? '', cor: data.cor ?? '' },
-      usuario: data.motorista
-        ? { nome: data.motorista.nome, tipo: data.motorista.tipo }
-        : undefined,
+    const leitura = await fetchApi('/api/users/evento', {
+      method: 'POST',
+      body: JSON.stringify({ placa, marca: 'Fiat', modelo: 'Argo', cor: 'Branco' }),
     })
-
-    processarFila()
+    if (!leitura.ok) throw new Error('Leitura simulada indisponível')
+    receberLeitura(await leitura.json())
+  } catch {
+    notify('Não foi possível simular a leitura da placa.', 'error')
+  } finally {
+    registrandoAcesso.value = false
   }
 }
 
@@ -681,7 +722,7 @@ const alternarSimuladorRobo = () => {
   if (simuladorAtivo.value) {
     pausarSimuladorRobo()
   } else {
-    iniciarSimuladorRobo()
+    if (!modoApresentacao) iniciarSimuladorRobo()
   }
 }
 
@@ -722,7 +763,7 @@ defineExpose({
   display: flex;
   flex-direction: column;
   gap: 20px;
-  color: #342216;
+  color: #1e0d01;
 }
 
 .portaria-cabecalho,
@@ -738,17 +779,9 @@ defineExpose({
   min-height: 68px;
 }
 
-.portaria-cabecalho h2 {
-  color: var(--color-carcara-marrom);
-  font-family: var(--font-serif);
-  font-size: clamp(2rem, 2.8vw, 2.65rem);
-  font-weight: 700;
-  line-height: 1.15;
-}
-
 .portaria-cabecalho p,
 .atendimento-orientacao {
-  color: #625247;
+  color: var(--color-gray-600);
   font-size: 0.94rem;
   line-height: 1.55;
 }
@@ -757,24 +790,10 @@ defineExpose({
   margin-top: 4px;
 }
 
-.portaria-card {
-  overflow: hidden;
-  background: #fff;
-  border: 1px solid #ead9cc;
-  border-radius: 22px;
-  box-shadow: 0 6px 20px rgb(74 46 27 / 5%);
-}
-
 .portaria-card-topo {
   min-height: 62px;
   padding: 10px 24px;
-  border-bottom: 1px solid #eee2d8;
-}
-
-.portaria-card-topo h3 {
-  color: var(--color-carcara-marrom);
-  font-size: 1.12rem;
-  font-weight: 750;
+  border-bottom: 1px solid var(--color-carcara-pessego);
 }
 
 .portaria-status {
@@ -791,21 +810,21 @@ defineExpose({
 }
 
 .portaria-status.is-neutral {
-  background: #f6eee8;
-  border-color: #ead9cc;
-  color: #594133;
+  background: var(--color-gray-50);
+  border-color: var(--color-gray-200);
+  color: var(--color-gray-700);
 }
 
 .portaria-status.is-success {
-  background: #e9f5ed;
-  border-color: #c9e5d1;
-  color: #235b37;
+  background: var(--color-green-50);
+  border-color: var(--color-green-100);
+  color: var(--color-green-800);
 }
 
 .portaria-status.is-warning {
-  background: #fff2d7;
-  border-color: #efd59a;
-  color: #714606;
+  background: #fff;
+  border-color: var(--color-carcara-contorno);
+  color: var(--color-carcara-marrom);
 }
 
 .atendimento-grade {
@@ -826,7 +845,7 @@ defineExpose({
 .atendimento-sem-placa {
   overflow-wrap: anywhere;
   margin: 11px 0 4px;
-  color: #342216;
+  color: var(--color-carcara-marrom);
   font-weight: 800;
   line-height: 1.12;
 }
@@ -851,7 +870,7 @@ defineExpose({
 
 .atendimento-hora {
   margin-top: 6px;
-  color: #625247;
+  color: var(--color-gray-600);
   font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
 }
@@ -867,7 +886,7 @@ defineExpose({
 }
 
 .atendimento-dados dt {
-  color: #625247;
+  color: var(--color-gray-600);
   font-weight: 650;
 }
 
@@ -883,11 +902,11 @@ defineExpose({
   flex-direction: column;
   justify-content: center;
   gap: 10px;
-  border: 1px solid #eee2d8;
+  border: 1px solid var(--color-carcara-contorno);
   border-radius: 16px;
   padding: 16px;
-  background: #faf5f0;
-  color: #625247;
+  background: #fff;
+  color: var(--color-gray-600);
   text-align: center;
   font-size: 0.875rem;
 }
@@ -904,7 +923,7 @@ defineExpose({
 }
 
 .atendimento-imagem.is-empty svg {
-  color: #9a694b;
+  color: var(--color-carcara-laranja);
 }
 
 .portaria-acoes {
@@ -926,29 +945,29 @@ defineExpose({
 
 .portaria-botao {
   min-height: 50px;
-  border: 1px solid #c6916b;
-  border-radius: 12px;
+  border: 1px solid var(--color-carcara-contorno);
+  border-radius: 999px;
   padding: 9px 13px;
-  color: #683718;
+  color: var(--color-carcara-marrom);
   background: #fff;
 }
 
 .portaria-botao.is-primary {
-  background: var(--color-carcara-laranja);
-  color: #27150a;
+  background: linear-gradient(to right, var(--color-carcara-laranja), var(--color-carcara-contorno));
+  color: var(--color-carcara-marrom);
   border-color: var(--color-carcara-laranja);
 }
 
 .portaria-botao:hover:not(:disabled) {
-  background: #fff0e4;
+  background: var(--color-carcara-pessego);
 }
 
 .portaria-botao.is-primary:hover:not(:disabled) {
-  background: #f06e12;
+  background: var(--color-carcara-laranja-bg);
 }
 
 .portaria-link {
-  color: #8a3b09;
+  color: var(--color-carcara-marrom);
   font-size: 0.9rem;
   padding: 4px 6px;
 }
@@ -963,7 +982,7 @@ defineExpose({
 }
 
 .portaria :is(button, input, select):focus-visible {
-  outline: 3px solid #97613f;
+  outline: 3px solid var(--color-carcara-marrom);
   outline-offset: 3px;
 }
 
@@ -974,8 +993,8 @@ defineExpose({
   gap: 4px 16px;
   min-height: 52px;
   padding: 5px 24px;
-  border-top: 1px solid #eee2d8;
-  color: #625247;
+  border-top: 1px solid var(--color-carcara-pessego);
+  color: var(--color-gray-600);
   font-size: 0.9rem;
 }
 
@@ -1000,13 +1019,13 @@ defineExpose({
   flex-wrap: wrap;
   gap: 16px;
   padding: 16px 24px;
-  background: #faf5f0;
+  background: #fff;
 }
 
 .historico-filtros label {
   display: grid;
   gap: 4px;
-  color: #594133;
+  color: var(--color-carcara-marrom);
   font-size: 0.875rem;
   font-weight: 650;
 }
@@ -1016,30 +1035,32 @@ defineExpose({
   align-items: center;
   justify-content: center;
   gap: 16px;
-  border-top: 1px solid #eee2d8;
+  border-top: 1px solid var(--color-carcara-pessego);
   padding: 6px 16px;
-  color: #625247;
+  color: var(--color-gray-600);
   font-size: 0.875rem;
 }
 
 .historico-filtros :is(input, select) {
   min-height: 44px;
-  border: 1px solid #cfae98;
+  border: 1px solid var(--color-carcara-contorno);
   border-radius: 9px;
   background: #fff;
   padding: 8px 10px;
-  color: #342216;
+  color: var(--color-carcara-marrom);
 }
 
 .historico-vazio {
   padding: 22px 24px;
-  color: #625247;
+  color: var(--color-gray-600);
   font-size: 0.925rem;
 }
 
 .historico-tabela {
-  width: 100%;
-  border-collapse: collapse;
+  width: calc(100% - 48px);
+  margin: 0 24px 16px;
+  border-collapse: separate;
+  border-spacing: 0 6px;
   text-align: left;
   font-size: 0.875rem;
 }
@@ -1052,22 +1073,29 @@ defineExpose({
 
 .historico-tabela th:first-child,
 .historico-tabela td:first-child {
-  padding-left: 24px;
+  padding-left: 12px;
 }
 
 .historico-tabela th:last-child,
 .historico-tabela td:last-child {
-  padding-right: 24px;
+  padding-right: 12px;
 }
 
 .historico-tabela th {
-  background: #faf5f0;
-  color: #625247;
+  color: #1e0d01;
   font-weight: 700;
 }
 
-.historico-tabela tr + tr td {
-  border-top: 1px solid #eee2d8;
+.historico-tabela tbody tr:nth-child(odd) td {
+  background: var(--color-gray-50);
+}
+
+.historico-tabela tbody td:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+.historico-tabela tbody td:last-child {
+  border-radius: 0 999px 999px 0;
 }
 
 .historico-placa {
@@ -1076,12 +1104,12 @@ defineExpose({
 
 .historico-hora,
 .historico-modo {
-  color: #625247;
+  color: var(--color-gray-600);
   font-variant-numeric: tabular-nums;
 }
 
 .historico-sentido svg {
-  color: #8a3b09;
+  color: var(--color-carcara-marrom);
 }
 
 @media (max-width: 680px) {
@@ -1117,17 +1145,9 @@ defineExpose({
   }
 
   .historico-tabela {
+    width: calc(100% - 32px);
+    margin-inline: 16px;
     font-size: 0.8rem;
-  }
-
-  .historico-tabela th:first-child,
-  .historico-tabela td:first-child {
-    padding-left: 12px;
-  }
-
-  .historico-tabela th:last-child,
-  .historico-tabela td:last-child {
-    padding-right: 12px;
   }
 
   .historico-hora span {

@@ -1,6 +1,10 @@
 import { clearAuth, getAuthToken } from './authStorage'
 
 export const fetchApi = async (url: string, options: RequestInit = {}) => {
+  if (import.meta.env.MODE === 'apresentacao') {
+    const { fetchApiApresentacao } = await import('@/demo/apiApresentacao')
+    return fetchApiApresentacao(url, options)
+  }
   const token = getAuthToken()
   const headers = new Headers(options.headers)
 

@@ -1,7 +1,7 @@
 <template>
   <div class="w-[71%] shrink-0 flex flex-col animate-fadeIn">
     <section
-      class="w-full flex-1 border border-[#F79347] rounded-2xl p-6 bg-[#FAFBFC] flex flex-col shadow-sm"
+      class="painel-cartao w-full flex-1 bg-carcara-white p-6 flex flex-col"
     >
       <div class="flex items-center gap-2 mb-5 shrink-0">
         <svg
@@ -16,7 +16,7 @@
         >
           <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
         </svg>
-        <h2 class="text-[20px] font-medium text-black">Histórico de Acesso - Geral</h2>
+        <h2 class="painel-cartao-titulo">Histórico de Acesso - Geral</h2>
       </div>
 
       <div class="w-full flex-1 flex flex-col">
@@ -63,7 +63,7 @@
             :key="hist._id || index"
             :class="[
               'grid grid-cols-[1.5fr_1fr_2fr_1fr] px-6 py-2.5 min-h-[36px] rounded-full text-[13px] items-center transition-colors',
-              index % 2 === 0 ? 'bg-[#FDEEE8]' : 'bg-transparent hover:bg-gray-50',
+              index % 2 === 0 ? 'bg-carcara-pessego' : 'bg-transparent hover:bg-gray-50',
             ]"
           >
             <div class="font-bold text-[#1E0D01] truncate pr-2">{{ hist.nome }}</div>

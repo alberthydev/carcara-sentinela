@@ -1,6 +1,5 @@
 <template>
-  <div class="min-h-screen font-sans text-[#1E0D01]"
-    :class="tipoUsuario === 'seguranca' ? 'bg-[#faf3ee]' : 'bg-[#fafbfc]'">
+  <div class="min-h-screen font-sans text-[#1E0D01]" :class="tipoUsuario === 'seguranca' ? 'bg-white' : 'bg-carcara-white'">
     <header
       class="w-full min-h-[72px] bg-[#FAFBFC] border-b border-[#FDEEE8] flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-[52px] py-3 relative z-20"
     >
@@ -187,11 +186,41 @@
       </div>
     </header>
 
+    <div v-if="modoApresentacao" class="border-b border-orange-200 bg-white">
+      <div class="mx-auto flex w-[calc(100%-2rem)] max-w-[1600px] flex-wrap items-center justify-between gap-3 py-4">
+        <div>
+          <p class="font-bold">Demonstração interativa</p>
+          <p class="text-sm text-gray-600">Dados fictícios. Atualize a página para voltar aos dados originais.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="flex flex-wrap items-center gap-2 text-sm font-semibold">
+            Ver como
+            <select v-model="tipoUsuario" class="rounded-lg border border-orange-300 bg-white px-3 py-2">
+              <option v-for="perfil in perfisDemo" :key="perfil.id" :value="perfil.id">{{ perfil.nome }}</option>
+            </select>
+          </label>
+          <label v-if="tipoUsuario === 'seguranca'" class="flex flex-wrap items-center gap-2 text-sm font-semibold">
+            Modo de leitura
+            <select
+              class="rounded-lg border border-orange-300 bg-white px-3 py-2"
+              :value="camadaInstituicao ?? 1"
+              :disabled="alterandoCamada"
+              @change="alterarCamada(Number(($event.target as HTMLSelectElement).value))"
+            >
+              <option :value="1">Câmera LPR</option>
+              <option :value="2">Motor de reconhecimento</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </div>
+
     <main
       class="w-[calc(100%-2rem)] max-w-[1600px] mx-auto py-6 lg:py-10 flex flex-col lg:flex-row gap-6 justify-between items-stretch animate-fadeIn"
     >
       <component
         :is="componenteFilho"
+        :key="modoApresentacao ? `${tipoUsuario}-${versaoPainelDemo}` : undefined"
         ref="componentePortariaRef"
         :usuario-id="usuarioLogado?.id"
         :total-vagas="totalVagasGlobal"
@@ -270,7 +299,7 @@
 
         <div
           v-if="tipoUsuario === 'admin'"
-          class="w-full bg-[#FD7917] shadow-[0px_8px_32px_rgba(253,121,23,0.3)] rounded-[24px] p-6 flex flex-col gap-4 text-left"
+          class="painel-vagas w-full p-6 flex flex-col gap-4 text-left"
         >
           <h3 class="text-[16px] font-bold text-white">Quantitativo de Vagas</h3>
           <div class="flex items-center gap-6 mt-2">
@@ -317,16 +346,16 @@
         </div>
 
         <div v-else-if="tipoUsuario === 'seguranca'"
-          class="w-full rounded-[24px] border border-[#ead9cc] bg-white p-6 text-left shadow-sm"
+          class="painel-vagas w-full p-6 text-left"
         >
           <h3 class="mb-3 text-base font-bold text-[#1E0D01]">Vagas do estacionamento</h3>
-          <p class="mb-2 text-xl font-bold text-[#4a2e1b]">
-            {{ vagasOcupadas }} <span class="text-sm font-medium text-[#625247]">de {{ totalVagasGlobal }} ocupadas</span>
+          <p class="mb-2 text-xl font-bold text-[#1E0D01]">
+            {{ vagasOcupadas }} <span class="text-sm font-medium">de {{ totalVagasGlobal }} ocupadas</span>
           </p>
-          <progress class="block h-2 w-full appearance-none overflow-hidden rounded-full bg-[#f1e4d9] accent-[#b94d02] [&::-webkit-progress-bar]:bg-[#f1e4d9] [&::-webkit-progress-value]:bg-[#b94d02]"
+          <progress class="block h-2 w-full appearance-none overflow-hidden rounded-full bg-white accent-[#1E0D01] [&::-webkit-progress-bar]:bg-white [&::-webkit-progress-value]:bg-[#1E0D01]"
             :value="vagasOcupadas" :max="totalVagasGlobal || 1"
             aria-label="Ocupação do estacionamento" />
-          <p class="mt-3 text-sm font-medium text-[#625247]">{{ Math.max(0, totalVagasGlobal - vagasOcupadas) }} disponíveis</p>
+          <p class="mt-3 text-sm font-medium text-[#1E0D01]">{{ Math.max(0, totalVagasGlobal - vagasOcupadas) }} disponíveis</p>
         </div>
         <div
           v-else
@@ -358,16 +387,16 @@
             <h3 class="text-[16px] font-bold text-[#1E0D01] mb-4">Acessos Hoje</h3>
             <div class="grid grid-cols-2 gap-4">
               <div
-                class="bg-green-50 rounded-2xl py-4 flex flex-col items-center justify-center gap-1 border border-green-100/50"
+                class="bg-white border border-carcara-contorno rounded-2xl py-4 flex flex-col items-center justify-center gap-1"
               >
-                <span class="text-[24px] font-bold text-green-600">{{ acessosAuto }}</span>
-                <span class="text-[12px] font-semibold text-green-800">Automáticos</span>
+                <span class="text-[24px] font-bold text-carcara-marrom">{{ acessosAuto }}</span>
+                <span class="text-[12px] font-semibold text-carcara-marrom">Automáticos</span>
               </div>
               <div
-                class="bg-orange-50 rounded-2xl py-4 flex flex-col items-center justify-center gap-1 border border-orange-100/50"
+                class="bg-white border border-carcara-contorno rounded-2xl py-4 flex flex-col items-center justify-center gap-1"
               >
-                <span class="text-[24px] font-bold text-[#FD7917]">{{ acessosManual }}</span>
-                <span class="text-[12px] font-semibold text-[#8a3b09]">Manuais</span>
+                <span class="text-[24px] font-bold text-carcara-marrom">{{ acessosManual }}</span>
+                <span class="text-[12px] font-semibold text-carcara-marrom">Manuais</span>
               </div>
             </div>
           </div>
@@ -511,6 +540,7 @@ import { fetchApi } from '../utils/api'
 import { fetchVision, lprSimulationEnabled } from '@/utils/vision'
 import { clearAuth, getAuthUser, updateAuthUser } from '@/utils/authStorage'
 import { notify } from '@/utils/feedback'
+import { modoApresentacao, perfisDemo } from '@/demo/apresentacao'
 
 import DashVisitante from '../components/DashVisitante.vue'
 import DashAlunoServidor from '../components/DashAlunoServidor.vue'
@@ -526,8 +556,9 @@ import ModalRelatorios from '../components/ModalRelatorios.vue'
 
 const usuarioLogado = ref<any>(null)
 const tipoUsuario = ref<string>('visitante')
+const versaoPainelDemo = ref(0)
 
-const isDevMode = computed(() => usuarioLogado.value?.tipo === 'dev')
+const isDevMode = computed(() => !modoApresentacao && usuarioLogado.value?.tipo === 'dev')
 const camadaInstituicao = ref<number | null>(null)
 const alterandoCamada = ref(false)
 const painelDevAberto = ref(false)
@@ -645,19 +676,29 @@ const lidarFechamentoEscala = (houveAlteracao: boolean) => {
   }
 }
 
+const buscarPerfilDemo = async () => {
+  const resposta = await fetchApi('/api/users/demo/perfil')
+  if (resposta.ok) {
+    const { usuario } = await resposta.json()
+    usuarioLogado.value = usuario
+  }
+}
+
 onMounted(() => {
-  try {
-    const salvo = sessionStorage.getItem('visao-historico')
-    if (salvo) historicoVisao.value = JSON.parse(salvo) as HistoricoVisao[]
-  } catch {
-    sessionStorage.removeItem('visao-historico')
+  if (!modoApresentacao) {
+    try {
+      const salvo = sessionStorage.getItem('visao-historico')
+      if (salvo) historicoVisao.value = JSON.parse(salvo) as HistoricoVisao[]
+    } catch {
+      sessionStorage.removeItem('visao-historico')
+    }
   }
   const userStorage = getAuthUser()
 
   if (userStorage) {
     usuarioLogado.value = userStorage
 
-    if (usuarioLogado.value.tipo === 'dev') {
+    if (isDevMode.value || modoApresentacao) {
       tipoUsuario.value = 'admin'
     } else {
       tipoUsuario.value = usuarioLogado.value.tipo
@@ -667,6 +708,7 @@ onMounted(() => {
   buscarConfiguracao()
   buscarSegurancaAtivo()
   buscarVagasOcupadas()
+  if (modoApresentacao) buscarPerfilDemo()
 })
 
 const salvarConfigCampus = async (novasVagas: number) => {
@@ -689,7 +731,7 @@ const salvarConfigCampus = async (novasVagas: number) => {
 }
 
 const alterarCamada = async (camada: number) => {
-  if (!isDevMode.value || camada === camadaInstituicao.value || alterandoCamada.value) return
+  if ((!isDevMode.value && !modoApresentacao) || camada === camadaInstituicao.value || alterandoCamada.value) return
   alterandoCamada.value = true
   try {
     const res = await fetchApi('/api/users/configuracao/camada', {
@@ -902,6 +944,15 @@ const fecharModalVeiculo = () => {
   isModalVeiculoAberto.value = false
   dadosCamera.value = null
 }
+const atualizarPainelVeiculos = () => {
+  if (!modoApresentacao) {
+    window.location.reload()
+    return
+  }
+  fecharModalVeiculo()
+  versaoPainelDemo.value += 1
+}
+
 const receberNovoVeiculo = async (dadosFormulario: any) => {
   try {
     if (dadosFormulario.isModoPortaria) {
@@ -927,6 +978,7 @@ const receberNovoVeiculo = async (dadosFormulario: any) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           nomeUsuario: dadosFormulario.nomeMotorista,
+          ...(modoApresentacao && { usuarioId: dadosFormulario.usuarioId }),
           placa: dadosFormulario.placa,
           marca: dadosFormulario.marca,
           modelo: dadosFormulario.modelo,
@@ -935,25 +987,27 @@ const receberNovoVeiculo = async (dadosFormulario: any) => {
       })
       const cadastroData = await cadastro.json()
       if (!cadastro.ok) {
-        notify(cadastroData.erro || 'Não foi possível cadastrar o veículo.', 'error')
+        notify(cadastroData.erro || (modoApresentacao ? 'Não foi possível atribuir o veículo.' : 'Não foi possível cadastrar o veículo.'), 'error')
         return
       }
 
-      const liberacao = await fetchApi('/api/users/admin/acesso-manual', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          placa: dadosFormulario.placa,
-          marca: dadosFormulario.marca,
-          modelo: dadosFormulario.modelo,
-          cor: dadosFormulario.cor,
-          nomeMotorista: dadosFormulario.nomeMotorista,
-          tipoMotorista: 'Cadastro rápido',
-          isModoPortaria: true,
-        }),
-      })
-      if (!liberacao.ok) throw new Error('Erro ao registrar liberação')
-      notify('Veículo cadastrado para o usuário e acesso liberado!', 'success')
+      if (!modoApresentacao) {
+        const liberacao = await fetchApi('/api/users/admin/acesso-manual', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            placa: dadosFormulario.placa,
+            marca: dadosFormulario.marca,
+            modelo: dadosFormulario.modelo,
+            cor: dadosFormulario.cor,
+            nomeMotorista: dadosFormulario.nomeMotorista,
+            tipoMotorista: 'Cadastro rápido',
+            isModoPortaria: true,
+          }),
+        })
+        if (!liberacao.ok) throw new Error('Erro ao registrar liberação')
+      }
+      notify(modoApresentacao ? 'Veículo atribuído ao usuário e entrada registrada.' : 'Veículo cadastrado para o usuário e acesso liberado!', 'success')
       isModalVeiculoAberto.value = false
       dadosCamera.value = null
       registrarAcesso('manual_reset')
@@ -989,7 +1043,7 @@ const receberNovoVeiculo = async (dadosFormulario: any) => {
       })
       if (!res.ok) throw new Error('Erro na edição')
       notify('Visita atualizada com sucesso!', 'success')
-      window.location.reload()
+      atualizarPainelVeiculos()
       return
     }
 
@@ -1009,7 +1063,7 @@ const receberNovoVeiculo = async (dadosFormulario: any) => {
       )
       if (!res.ok) throw new Error('Erro na edição do veículo')
       notify('Veículo atualizado com sucesso!', 'success')
-      window.location.reload()
+      atualizarPainelVeiculos()
       return
     }
 
@@ -1034,7 +1088,7 @@ const receberNovoVeiculo = async (dadosFormulario: any) => {
     isModalVeiculoAberto.value = false
     dadosCamera.value = null
     registrarAcesso('auto_reset')
-    window.location.reload()
+    atualizarPainelVeiculos()
   } catch (error) {
     notify('Falha de conexão com a API. O backend está rodando?', 'error')
   }
@@ -1042,7 +1096,7 @@ const receberNovoVeiculo = async (dadosFormulario: any) => {
 
 const atualizarDadosLocais = (usuarioAtualizado: any) => {
   usuarioLogado.value = { ...usuarioLogado.value, ...usuarioAtualizado }
-  updateAuthUser(usuarioLogado.value)
+  if (!modoApresentacao) updateAuthUser(usuarioLogado.value)
 }
 
 const definirPapelTeste = (novoPapel: string) => {

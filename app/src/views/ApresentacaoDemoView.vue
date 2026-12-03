@@ -2,10 +2,14 @@
 import { ref } from 'vue'
 import { CarFront, Cloud, Copy, Monitor } from 'lucide-vue-next'
 import logo from '@/assets/img/carcara.png'
+import { acessoDemo, modoApresentacao } from '@/demo/apresentacao'
 
 const cpf = import.meta.env.VITE_DEMO_CPF?.trim()
 const senha = import.meta.env.VITE_DEMO_PASSWORD
-const credenciais = cpf && senha ? [
+const credenciais = modoApresentacao ? [
+  { rotulo: 'Usuário', valor: acessoDemo.usuario },
+  { rotulo: 'Senha', valor: acessoDemo.senha },
+] : cpf && senha ? [
   { rotulo: 'CPF', valor: cpf },
   { rotulo: 'Senha', valor: senha },
 ] : []
@@ -15,7 +19,7 @@ const mensagem = ref('')
 async function copiar(rotulo: string, valor: string) {
   try {
     await navigator.clipboard.writeText(valor)
-    mensagem.value = rotulo === 'CPF' ? 'CPF copiado.' : 'Senha copiada.'
+    mensagem.value = `${rotulo} ${rotulo === 'Senha' ? 'copiada' : 'copiado'}.`
   } catch {
     mensagem.value = 'Selecione o valor e copie manualmente.'
   }
@@ -57,7 +61,9 @@ async function copiar(rotulo: string, valor: string) {
           <div class="p-5 sm:p-6">
             <p class="text-base leading-relaxed text-gray-700">
               Você vai entrar em um ambiente de demonstração com dados fictícios.
-              {{ credenciais.length ? 'Use a conta abaixo na tela de login.' : 'Use a conta de teste informada pela equipe.' }}
+              {{ modoApresentacao
+                ? 'Use a conta abaixo para explorar todos os perfis. Ao atualizar a página, os dados originais voltam.'
+                : credenciais.length ? 'Use a conta abaixo na tela de login.' : 'Use a conta de teste informada pela equipe.' }}
             </p>
             <dl v-if="credenciais.length" class="mt-4 divide-y divide-gray-200 rounded-lg border border-gray-200">
               <div v-for="item in credenciais" :key="item.rotulo" class="flex items-center justify-between gap-2 px-3 py-2">
@@ -68,7 +74,7 @@ async function copiar(rotulo: string, valor: string) {
                 <button
                   type="button"
                   class="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-[#8A3B09] hover:bg-[#FDEEE8]"
-                  :aria-label="`Copiar ${item.rotulo === 'CPF' ? 'CPF' : 'senha'}`"
+                  :aria-label="`Copiar ${item.rotulo === 'CPF' ? 'CPF' : item.rotulo.toLowerCase()}`"
                   @click="copiar(item.rotulo, item.valor)"
                 >
                   <Copy :size="15" aria-hidden="true" />
@@ -112,6 +118,12 @@ async function copiar(rotulo: string, valor: string) {
                 <dd class="leading-relaxed text-gray-700">O sistema recebe as leituras das câmeras existentes. A aplicação e os registros ficam na instituição.</dd>
               </div>
             </dl>
+            <RouterLink
+              :to="{ name: 'apresentacaoDemo', hash: '#requisitos-locais' }"
+              class="mt-4 inline-block font-semibold text-[#8A3B09] underline underline-offset-4"
+            >
+              Ver requisitos da instalação local
+            </RouterLink>
           </article>
 
           <article class="rounded-2xl border border-[#F79347] bg-white p-5 sm:p-6">
@@ -134,6 +146,77 @@ async function copiar(rotulo: string, valor: string) {
             </dl>
           </article>
         </div>
+
+        <section id="requisitos-locais" class="mt-8 rounded-2xl border border-gray-200 border-t-4 border-t-carcara-laranja bg-white p-5 sm:p-6" aria-labelledby="titulo-requisitos-locais">
+          <h3 id="titulo-requisitos-locais" class="font-serif text-2xl font-semibold">Requisitos da versão local</h3>
+          <p class="mt-2 max-w-[76ch] leading-relaxed text-gray-700">
+            Para uma portaria com uma câmera IP sem LPR, considere um servidor Linux x86-64 com Docker Compose,
+            aplicação, MongoDB e motor de reconhecimento no mesmo host. Use um processador com AVX compatível
+            com o MongoDB 8.0. Os perfis abaixo são estimativas para o piloto.
+          </p>
+
+          <dl class="mt-4 grid gap-3 sm:grid-cols-2">
+            <div class="rounded-xl border border-gray-200 p-4">
+              <dt class="font-bold">Mínimo sugerido</dt>
+              <dd class="mt-1 leading-relaxed text-gray-700">4 núcleos de CPU, 8 GB de RAM e SSD de 60 GB.</dd>
+            </div>
+            <div class="rounded-xl border border-[#F79347] p-4">
+              <dt class="font-bold">Recomendado</dt>
+              <dd class="mt-1 leading-relaxed text-gray-700">8 núcleos de CPU, 16 GB de RAM e SSD de 120 GB.</dd>
+            </div>
+          </dl>
+          <p class="mt-4 text-sm leading-relaxed text-gray-700">
+            O motor contínuo usa dois modelos ONNX para localizar veículos e placas, e Tesseract para ler os caracteres.
+            O ensaio em CPU usou um Ryzen 7 5700X e cinco clipes sintéticos de um segundo. Com um quadro analisado a cada cinco,
+            o perfil testado com três leituras por janela acertou 3 das 5 placas e teve p95 de processamento de 1,87 s por clipe.
+            O piloto de uma câmera pode começar sem GPU dedicada. Dimensione o SSD de acordo com a retenção dos registros e dos backups.
+          </p>
+
+          <h4 class="mt-6 border-t border-gray-200 pt-5 text-lg font-bold">Instalação e ajuste das câmeras</h4>
+          <ul class="mt-3 grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <li>
+              <strong class="block">Posição e enquadramento</strong>
+              <p class="leading-relaxed text-gray-700">
+                Fixe a câmera em um suporte firme voltado para a faixa de passagem. Mantenha a placa inteira visível
+                e em foco no ponto de leitura, longe de postes, folhas e do braço da cancela. Use ângulo total inferior
+                a 30° em relação ao sentido de deslocamento e cerca de 100 a 150 pixels de largura da placa no vídeo
+                como referências para o ajuste inicial.
+              </p>
+            </li>
+            <li>
+              <strong class="block">Luz e nitidez</strong>
+              <p class="leading-relaxed text-gray-700">
+                Ilumine a zona de leitura de forma uniforme. À noite, use luz contínua ou infravermelho compatível
+                com a câmera. Ajuste a exposição e o tempo do obturador para que faróis, contraluz e reflexos
+                não escondam os caracteres. Pause um vídeo de um carro em movimento e confira se a placa fica
+                legível de dia, ao entardecer e à noite.
+              </p>
+            </li>
+            <li>
+              <strong class="block">Rede e fluxo de vídeo</strong>
+              <p class="leading-relaxed text-gray-700">
+                Prefira uma conexão cabeada entre a câmera e a rede local. O fluxo de bancada foi RTSP sobre TCP,
+                com vídeo H.264 a 1280 × 576 e 15 quadros por segundo. Use esse ponto de partida para ajustar
+                resolução e taxa de quadros mantendo os caracteres legíveis no ponto de leitura.
+              </p>
+            </li>
+            <li>
+              <strong class="block">Calibração do motor</strong>
+              <p class="leading-relaxed text-gray-700">
+                Delimite a região de interesse (ROI) ao redor da faixa, mantendo espaço antes e depois da linha virtual.
+                Confira se o veículo cruza a linha no vídeo e configure o sentido de entrada. Comece analisando um
+                quadro a cada cinco. Teste passagens reais nos horários de maior movimento e confira acertos, perdas,
+                latência e uso de CPU e RAM antes de ajustar a amostragem ou adicionar câmeras.
+              </p>
+            </li>
+          </ul>
+          <a
+            href="https://www.axis.com/dam/public/permalink/142937/license-plate-capture-pt-BR_142937.pdf"
+            class="mt-4 inline-block text-sm font-semibold text-[#8A3B09] underline underline-offset-4"
+          >
+            Referência de instalação da Axis
+          </a>
+        </section>
       </section>
     </main>
   </div>

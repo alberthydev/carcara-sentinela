@@ -92,7 +92,7 @@
           {{ mensagem }}
         </div>
 
-        <div class="auth-divider w-full flex items-center gap-4 mb-6">
+        <div v-if="!modoApresentacao" class="auth-divider w-full flex items-center gap-4 mb-6">
           <div class="h-[1px] flex-grow bg-white/30"></div>
           <span class="text-xs text-white/60 uppercase tracking-widest font-medium">ou</span>
           <div class="h-[1px] flex-grow bg-white/30"></div>
@@ -100,13 +100,13 @@
 
         <form @submit.prevent="handleLogin" class="w-full flex flex-col gap-4">
           <div class="auth-cpf flex flex-col items-start gap-1">
-            <label for="cpf" class="text-sm font-semibold text-carcara-marrom">CPF</label>
+            <label for="cpf" class="text-sm font-semibold text-carcara-marrom">{{ modoApresentacao ? 'Usuário' : 'CPF' }}</label>
             <input
               id="cpf"
               v-model="loginForm.cpf"
               type="text"
-              @input="aplicarMascaraCpf"
-              placeholder="111.222.333-44"
+              @input="!modoApresentacao && aplicarMascaraCpf($event)"
+              :placeholder="modoApresentacao ? 'demo' : '111.222.333-44'"
               class="w-full bg-white text-carcara-marrom placeholder:text-gray-400 rounded-lg py-3 px-4 text-base outline-none focus:ring-2 focus:ring-white/50 transition-all"
               required
             />
@@ -132,7 +132,7 @@
             </button>
           </div>
 
-          <div class="auth-consent w-full flex justify-between items-center text-sm mt-1">
+          <div v-if="!modoApresentacao" class="auth-consent w-full flex justify-between items-center text-sm mt-1">
             <label
               class="flex items-center gap-2 text-carcara-marrom font-medium cursor-pointer select-none"
             >
@@ -160,7 +160,7 @@
           </button>
         </form>
 
-        <p class="auth-switch text-sm text-carcara-marrom mt-8 font-medium">
+        <p v-if="!modoApresentacao" class="auth-switch text-sm text-carcara-marrom mt-8 font-medium">
           Não tem uma conta?
           <a
             href="#"
@@ -265,12 +265,13 @@ import { useRouter } from 'vue-router'
 import { runViewTransition } from '@/utils/viewTransition'
 import { saveAuth } from '@/utils/authStorage'
 import { notify } from '@/utils/feedback'
+import { acessoDemo, contaDemo, modoApresentacao, sessaoDemo } from '@/demo/apresentacao'
 
 const router = useRouter()
 
 const loginForm = reactive({
-  cpf: '',
-  password: '',
+  cpf: modoApresentacao ? acessoDemo.usuario : '',
+  password: modoApresentacao ? acessoDemo.senha : '',
   rememberMe: false,
 })
 
@@ -301,6 +302,16 @@ const emailRecuperacao = ref('')
 const mensagemRecuperacao = ref('')
 
 const handleLogin = async () => {
+  if (modoApresentacao) {
+    if (loginForm.cpf.trim().toLowerCase() !== acessoDemo.usuario || loginForm.password !== acessoDemo.senha) {
+      mensagem.value = 'Use demo como usuário e senha.'
+      tipoAlerta.value = 'erro'
+      return
+    }
+    saveAuth(sessaoDemo, contaDemo, false)
+    await router.push({ name: 'Interno' })
+    return
+  }
   carregando.value = true
   mensagem.value = ''
 
@@ -343,7 +354,7 @@ interface GoogleAuthResponse {
   credential: string
 }
 
-const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim()
+const googleClientId = modoApresentacao ? undefined : import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim()
 
 const handleGoogleLoginResponse = async (response: GoogleAuthResponse) => {
   carregando.value = true

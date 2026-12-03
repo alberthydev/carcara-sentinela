@@ -70,4 +70,31 @@ describe('demonstração da portaria', () => {
     expect(tela.get('[aria-label="Veículos no pátio"] strong').text()).toBe('0')
     tela.unmount()
   })
+
+  it('conduz a apresentação do primeiro acesso até os próximos passos do piloto', async () => {
+    const { tela, linhas, resultado, clicar } = abrirDemo()
+    await clicar('Iniciar apresentação')
+    expect(resultado()).toContain('Entrada registrada')
+    expect(linhas()).toHaveLength(1)
+
+    await clicar('Avançar')
+    expect(resultado()).toContain('Evento duplicado ignorado')
+    expect(linhas()).toHaveLength(1)
+
+    await clicar('Avançar')
+    expect(tela.get('.roteiro .primaria').attributes()).toHaveProperty('disabled')
+    await tela.get('form').trigger('submit')
+    expect(resultado()).toContain('Saída registrada')
+
+    await clicar('Avançar')
+    expect(resultado()).toContain('Detecção descartada')
+    expect(linhas()).toHaveLength(2)
+
+    await clicar('Avançar')
+    expect(linhas()).toHaveLength(3)
+    await clicar('Ver próximos passos')
+    expect(tela.find('.roteiro').exists()).toBe(false)
+    expect(tela.get('#titulo-piloto').text()).toContain('O que um piloto precisa validar')
+    tela.unmount()
+  })
 })

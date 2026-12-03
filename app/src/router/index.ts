@@ -5,10 +5,14 @@ import UserLoginView from '@/views/userLoginView.vue'
 import DashboardMain from '../views/DashboardMainView.vue'
 import { getAuthToken, getAuthUser } from '@/utils/authStorage'
 import ResetPasswordView from '@/views/ResetPasswordView.vue'
+import { modoApresentacao, sessaoDemo } from '@/demo/apresentacao'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   scrollBehavior(to, from, savedPosition) {
+    if (to.name === 'apresentacaoDemo' && to.hash === '#requisitos-locais') {
+      return savedPosition ?? { el: to.hash, top: 24 }
+    }
     if (to.name === 'apresentacaoDemo' || from.name === 'apresentacaoDemo') {
       return savedPosition ?? { top: 0 }
     }
@@ -21,6 +25,7 @@ const router = createRouter({
     },
     {
       path: '/apresentacao-demo',
+      alias: '/demo',
       name: 'apresentacaoDemo',
       component: () => import('@/views/ApresentacaoDemoView.vue'),
     },
@@ -57,16 +62,23 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   const token = getAuthToken()
+  const perfil = getAuthUser()?.tipo
+  const demoAtiva = modoApresentacao && token === sessaoDemo && perfil === 'demo'
+  const autenticado = modoApresentacao ? demoAtiva : Boolean(token)
 
-  if (to.meta.requiresAuth && !token) {
+  if (modoApresentacao && (to.name === 'userRegister' || to.name === 'resetPassword')) {
+    return { name: 'userLogin' }
+  }
+
+  if (to.meta.requiresAuth && !autenticado) {
     return '/login'
   }
 
-  if (to.meta.requiresDev && getAuthUser()?.tipo !== 'dev') {
+  if (to.meta.requiresDev && (modoApresentacao || perfil !== 'dev')) {
     return { name: 'Interno' }
   }
 
-  if ((to.name === 'userLogin' || to.name === 'userRegister') && token) {
+  if ((to.name === 'userLogin' || to.name === 'userRegister') && autenticado) {
     return '/dashboard'
   }
 

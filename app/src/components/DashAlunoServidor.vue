@@ -137,10 +137,10 @@
     </section>
 
     <section
-      class="w-full mt-[28px] flex-1 border border-[#F79347] rounded-2xl p-6 bg-[#FAFBFC] flex flex-col shadow-sm"
+      class="painel-cartao w-full mt-[28px] flex-1 bg-carcara-white p-6 flex flex-col"
     >
       <div class="flex items-center justify-between mb-5 shrink-0">
-        <h2 class="text-[20px] font-medium text-black flex items-center gap-2">
+        <h2 class="painel-cartao-titulo flex items-center gap-2">
           Meu Histórico de Acesso
         </h2>
         <span class="text-xs text-gray-400">{{ historicoAcesso.length }} registros</span>

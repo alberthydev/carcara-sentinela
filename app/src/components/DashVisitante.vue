@@ -144,10 +144,10 @@
     </section>
 
     <section
-      class="w-full mt-[28px] flex-1 border border-[#F79347] rounded-2xl p-6 bg-[#FAFBFC] flex flex-col shadow-sm"
+      class="painel-cartao w-full mt-[28px] flex-1 bg-carcara-white p-6 flex flex-col"
     >
       <div class="flex items-center justify-between mb-5">
-        <h2 class="text-[20px] font-medium text-black flex items-center gap-2">
+        <h2 class="painel-cartao-titulo flex items-center gap-2">
           Meu Histórico de Visitas
         </h2>
         <span class="text-xs text-gray-400">{{ historicoVisitas.length }} registros</span>
@@ -196,7 +196,10 @@
               idx % 2 === 0 ? 'bg-[#FDEEE8]' : 'bg-transparent hover:bg-gray-50',
             ]"
           >
-            <div class="font-mono font-bold text-[#1E0D01]">{{ hist.veiculo?.placa }}</div>
+            <div class="font-mono font-bold text-[#1E0D01]">
+              {{ hist.veiculo?.placa }}
+              <span v-if="hist.ativo === false" class="block font-sans text-xs font-semibold text-gray-600">Cancelada</span>
+            </div>
             <div class="text-gray-600 font-medium">{{ hist.dataVisita }}</div>
             <div class="text-green-600 font-bold font-mono">{{ hist.horaEntrada || '--:--' }}</div>
             <div class="text-gray-400 font-mono">{{ hist.horaSaida || '--:--' }}</div>

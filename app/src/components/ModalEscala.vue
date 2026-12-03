@@ -98,7 +98,8 @@
             </div>
           </div>
         
-          <div class="flex items-center justify-center gap-4 mt-4 pt-4 border-t border-gray-100">
+          <div class="flex flex-wrap items-center justify-center gap-4 mt-4 pt-4 border-t border-gray-100">
+            <button v-if="modoApresentacao && modo === 'edicao'" type="button" :disabled="carregandoSalvamento" class="rounded-full px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50" @click="removerEscala">Remover escala</button>
             <button type="button" @click="voltarParaLista" class="w-[140px] h-[44px] border border-[#F79347] text-[#F79347] font-semibold rounded-full text-sm hover:bg-[#FDEEE8] transition-colors cursor-pointer">Voltar</button>
             <button type="submit" :disabled="carregandoSalvamento" class="w-[140px] h-[44px] bg-gradient-to-r from-[#FD7917] to-[#F79347] text-white font-semibold rounded-full text-sm shadow-md hover:opacity-95 transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-60">
               {{ carregandoSalvamento ? 'Salvando...' : 'Salvar' }}
@@ -115,6 +116,7 @@
 import { ref, watch } from 'vue'
 import { fetchApi } from '../utils/api'
 import { notify } from '../utils/feedback'
+import { modoApresentacao } from '@/demo/apresentacao'
 
 const props = defineProps<{ isOpen: boolean }>()
 const emit = defineEmits(['close'])
@@ -232,6 +234,23 @@ const salvarEscala = async () => {
     voltarParaLista()
   } catch (e) {
     notify("Falha de conexão. O servidor está rodando?", 'error')
+  } finally {
+    carregandoSalvamento.value = false
+  }
+}
+
+const removerEscala = async () => {
+  if (!confirm('Remover esta escala da demonstração?')) return
+  carregandoSalvamento.value = true
+  try {
+    const resposta = await fetchApi(`/api/users/escala/${form.value._id}`, { method: 'DELETE' })
+    if (!resposta.ok) throw new Error('Falha na remoção')
+    houveAlteracao.value = true
+    await buscarEscala()
+    voltarParaLista()
+  } catch {
+    notify('Não foi possível remover a escala.', 'error')
+  } finally {
     carregandoSalvamento.value = false
   }
 }

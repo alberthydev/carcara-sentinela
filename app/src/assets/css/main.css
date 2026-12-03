@@ -15,12 +15,26 @@ html {
 @theme {
   --color-carcara-creme: #faf3ee;
   --color-carcara-laranja: #fd7917;
+  --color-carcara-contorno: #f79347;
+  --color-carcara-pessego: #fdeee8;
   --color-carcara-marrom: #4a2e1b;
   --color-carcara-laranja-bg: #fd9e50;
   --color-carcara-white: #fafbfc;
 
   --font-serif: 'Playfair Display Local', serif;
   --font-sans: 'Inter', sans-serif;
+}
+
+@utility painel-cartao {
+  @apply rounded-2xl border border-carcara-contorno shadow-sm;
+}
+
+@utility painel-cartao-titulo {
+  @apply text-[20px] font-medium text-black;
+}
+
+@utility painel-vagas {
+  @apply rounded-[24px] bg-carcara-laranja shadow-[0px_8px_32px_rgba(253,121,23,0.3)];
 }
 
 body {

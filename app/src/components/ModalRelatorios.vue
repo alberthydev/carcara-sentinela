@@ -8,7 +8,31 @@
       <div class="p-8 flex flex-col gap-6">
         <p class="text-[15px] text-[#1E0D01] font-medium">Exporte relatórios dos acessos veiculares ao campus.</p>
 
-        <div class="flex items-center gap-4 mt-2">
+        <form v-if="modoApresentacao" class="flex flex-col gap-4" @submit.prevent="exportarDemo">
+          <div class="flex flex-wrap items-end gap-4">
+            <label class="flex flex-col gap-1 text-sm font-semibold">
+              De
+              <input v-model="inicio" type="date" class="rounded-md border border-gray-200 px-3 py-2" />
+            </label>
+            <label class="flex flex-col gap-1 text-sm font-semibold">
+              Até
+              <input v-model="fim" type="date" :min="inicio || undefined" class="rounded-md border border-gray-200 px-3 py-2" />
+            </label>
+            <button type="submit" class="rounded-md bg-carcara-laranja px-4 py-2 text-sm font-bold text-[#1E0D01]">Baixar CSV</button>
+          </div>
+          <fieldset class="rounded-xl border border-gray-200 p-4">
+            <legend class="px-1 text-sm font-bold">Colunas do relatório</legend>
+            <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+              <label v-for="coluna in colunas" :key="coluna.chave" class="flex items-center gap-1.5">
+                <input v-model="selecionadas" :value="coluna.chave" type="checkbox" class="accent-carcara-laranja" />
+                {{ coluna.rotulo }}
+              </label>
+            </div>
+          </fieldset>
+          <p v-if="mensagem" role="status" class="text-sm text-gray-700">{{ mensagem }}</p>
+        </form>
+
+        <div v-else class="flex items-center gap-4 mt-2">
           <div class="flex items-center gap-2">
             <span class="text-sm font-bold text-[#1E0D01]">De:</span>
             <div class="border border-gray-200 rounded-md px-3 py-1.5 flex items-center gap-2 text-sm text-gray-400 bg-white">
@@ -31,7 +55,7 @@
           </button>
         </div>
 
-        <div v-if="mostrarAvançado" class="border border-[#F79347] rounded-xl p-5 mt-4">
+        <div v-if="!modoApresentacao && mostrarAvançado" class="border border-[#F79347] rounded-xl p-5 mt-4">
           <div class="flex justify-between items-start mb-3">
             <div>
               <h4 class="font-bold text-[#1E0D01] text-sm">Filtro Avançado</h4>
@@ -57,8 +81,65 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { modoApresentacao } from '@/demo/apresentacao'
+import type { Registro } from '@/demo/dadosApresentacao'
+import { fetchApi } from '@/utils/api'
 defineProps<{ isOpen: boolean }>()
 defineEmits(['close'])
 
 const mostrarAvançado = ref(false)
+const inicio = ref('')
+const fim = ref('')
+const mensagem = ref('')
+const colunas = [
+  { chave: 'data', rotulo: 'Data' },
+  { chave: 'nome', rotulo: 'Usuário' },
+  { chave: 'placa', rotulo: 'Placa' },
+  { chave: 'modelo', rotulo: 'Modelo' },
+  { chave: 'cor', rotulo: 'Cor' },
+  { chave: 'horaEntrada', rotulo: 'Entrada' },
+  { chave: 'horaSaida', rotulo: 'Saída' },
+] as const
+const selecionadas = ref(colunas.map((coluna) => coluna.chave))
+
+function celulaCsv(valor: string | null) {
+  const texto = valor ?? ''
+  const seguro = /^[\s]*[=+\-@]|^[\t\r\n]/.test(texto) ? "'" + texto : texto
+  return '"' + seguro.replaceAll('"', '""') + '"'
+}
+
+async function exportarDemo() {
+  mensagem.value = ''
+  const campos = colunas.filter((coluna) => selecionadas.value.includes(coluna.chave))
+  if (!campos.length) {
+    mensagem.value = 'Selecione pelo menos uma coluna.'
+    return
+  }
+  try {
+    const resposta = await fetchApi('/api/users/admin/acessos?relatorio=1')
+    if (!resposta.ok) throw new Error('Relatório indisponível')
+    const registros: Registro[] = await resposta.json()
+    const selecionados = registros.filter(({ data }) => {
+      const iso = data.split('/').reverse().join('-')
+      return (!inicio.value || iso >= inicio.value) && (!fim.value || iso <= fim.value)
+    })
+    if (!selecionados.length) {
+      mensagem.value = 'Nenhum acesso no período selecionado.'
+      return
+    }
+    const linhas = [
+      campos.map(({ rotulo }) => celulaCsv(rotulo)).join(';'),
+      ...selecionados.map((registro) => campos.map(({ chave }) => celulaCsv(registro[chave])).join(';')),
+    ]
+    const url = URL.createObjectURL(new Blob(['\uFEFF', linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'acessos-carcara-demo.csv'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    mensagem.value = `${selecionados.length} registros exportados.`
+  } catch {
+    mensagem.value = 'Não foi possível exportar o relatório.'
+  }
+}
 </script>

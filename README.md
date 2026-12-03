@@ -111,19 +111,23 @@ A [apresentação](apresentacao.md) mostra o painel da portaria com dados fictí
 
 ### Demonstração interativa para apresentação
 
-No painel do sistema, entre com um perfil **Dev** e abra **Ferramentas Dev → Abrir demo da portaria**. Use **Voltar ao painel** para retornar à sessão.
+No sistema instalado, entre com um perfil **Dev** e abra **Ferramentas Dev → Abrir demo da portaria**. Use **Voltar ao painel** para retornar à sessão.
 
-A demo estática abre diretamente no painel da portaria e usa dados fictícios em memória. Para apresentar os fluxos em sequência, simule uma **Placa reconhecida**, use **Reenviar último evento**, abra a **Leitura inconclusiva** e confirme a saída. Depois mostre o descarte de **Placa sem veículo** e a entrada de uma **Visita agendada**. Use **Reiniciar demo** para limpar o histórico.
+A demo usa dados fictícios em memória. **Iniciar apresentação** percorre cinco cenas de portaria e termina com o que pode ser medido em um piloto no campus. Na etapa de revisão, confirme a saída do veículo para seguir o roteiro. Use **Explorar cenários** para navegar livremente e **Reiniciar demo** para limpar o histórico.
 
-Para abrir a versão compilada localmente:
+Para abrir a apresentação completa da Vercel localmente:
 
 ```sh
 npm ci --prefix app
-npm run build:demo --prefix app
-npm run preview:demo --prefix app
+npm run build:apresentacao --prefix app
+npm run preview:apresentacao --prefix app
 ```
 
-Acrescente `/demo.html` à URL local exibida no terminal. Na Vercel, importe o repositório com o diretório raiz do projeto na raiz do repositório (`.`). O [vercel.json](vercel.json) configura a compilação e entrega a demo no endereço principal. A demonstração roda inteiramente no navegador, com imagens de bancada e sem credenciais, API, banco ou câmeras.
+Na página inicial, clique em **ACESSAR DEMO** e entre com usuário e senha `demo`. No painel, use **Ver como** para alternar entre Administrador, Segurança, Servidor, Aluno e Visitante. É possível criar, editar, remover ou cancelar dados fictícios durante a sessão. Ao atualizar a página, os dados iniciais são restaurados.
+
+No perfil **Segurança**, use **Modo de leitura** para escolher entre os exemplos de câmera LPR e motor de reconhecimento.
+
+Na Vercel, use a raiz do repositório (`.`). O [vercel.json](vercel.json) compila o frontend estático e encaminha os caminhos ao roteador Vue. A apresentação roda no navegador e simula as leituras de placas, os dados e as operações da aplicação.
 
 ## Fluxo de Acesso Veicular
 
