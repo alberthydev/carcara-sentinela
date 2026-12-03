@@ -1,6 +1,6 @@
 <template>
   <div
-    class="min-h-screen bg-carcara-creme text-carcara-marrom flex flex-col font-sans antialiased"
+    class="min-h-screen bg-white text-carcara-marrom flex flex-col font-sans antialiased"
   >
     <header class="min-h-screen w-full px-12 md:px-20 py-12 flex flex-col justify-between">
       <div class="flex justify-between items-center w-full">
@@ -36,12 +36,12 @@
         <p class="text-2xl font-semibold text-carcara-marrom leading-relaxed font-serif my-9">
           Um sistema feito sob medida para proteger quem ensina, quem aprende e quem visita.
         </p>
-        <button
-          @click="login"
+        <RouterLink
+          :to="{ name: 'apresentacaoDemo' }"
           class="border-2 border-carcara-laranja text-carcara-laranja text-xl font-medium uppercase tracking-widest px-6 py-4 rounded-none hover:bg-carcara-laranja hover:text-white transition-all duration-300 cursor-pointer"
         >
-          Acessar o Sistema
-        </button>
+          ACESSAR DEMO
+        </RouterLink>
       </div>
 
       <div class="hidden md:block"></div>
@@ -186,20 +186,13 @@
 
 <script setup lang="ts">
 import { reactive } from 'vue'
-import { useRouter } from 'vue-router'
 import { Instagram, Linkedin, Twitter } from 'lucide-vue-next'
-
-const router = useRouter()
 
 const form = reactive({
   email: '',
   phone: '',
   message: '',
 })
-
-const login = () => {
-  router.push('/login')
-}
 
 const submitForm = () => {
   // handle form submission

@@ -8,11 +8,21 @@ import ResetPasswordView from '@/views/ResetPasswordView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior(to, from, savedPosition) {
+    if (to.name === 'apresentacaoDemo' || from.name === 'apresentacaoDemo') {
+      return savedPosition ?? { top: 0 }
+    }
+  },
   routes: [
     {
       path: '/',
       name: 'home',
       component: HomeView,
+    },
+    {
+      path: '/apresentacao-demo',
+      name: 'apresentacaoDemo',
+      component: () => import('@/views/ApresentacaoDemoView.vue'),
     },
     {
       path: '/login',

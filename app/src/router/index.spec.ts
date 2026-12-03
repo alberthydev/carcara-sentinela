@@ -5,6 +5,28 @@ import App from '@/App.vue'
 import { clearAuth, saveAuth } from '@/utils/authStorage'
 import router from './index'
 
+it('apresenta a demonstração entre a página inicial e o login', async () => {
+  clearAuth()
+  await router.push({ name: 'home' })
+  const rolar = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const tela = mount(App, { global: { plugins: [router] } })
+  try {
+    const demonstracao = tela.get('a[href="/apresentacao-demo"]')
+    expect(demonstracao.text()).toBe('ACESSAR DEMO')
+    await demonstracao.trigger('click')
+    await vi.waitFor(() => expect(tela.text()).toContain('Implantação local ou em nuvem'))
+    expect(tela.text()).toContain('licença mensal ou anual')
+    expect(router.currentRoute.value.name).toBe('apresentacaoDemo')
+    await vi.waitFor(() => expect(rolar).toHaveBeenCalledWith(expect.objectContaining({ top: 0 })))
+
+    await tela.get('a[href="/login"]').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('userLogin'))
+  } finally {
+    tela.unmount()
+    rolar.mockRestore()
+  }
+})
+
 describe('rota interna da demonstração da portaria', () => {
   beforeEach(async () => {
     clearAuth()

@@ -83,6 +83,8 @@ services:
         VITE_APP_VERSION: ${RELEASE:?Defina RELEASE}
         VITE_LPR_SIMULATION: "false"
         VITE_INSTITUTIONAL_SIGNUP: "false"
+        VITE_DEMO_CPF: ${VITE_DEMO_CPF:-}
+        VITE_DEMO_PASSWORD: ${VITE_DEMO_PASSWORD:-}
     restart: unless-stopped
     ports:
       - "${HTTPS_BIND_IP:-127.0.0.1}:${HTTPS_PORT:-443}:443"
